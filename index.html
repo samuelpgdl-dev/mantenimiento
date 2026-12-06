@@ -62,6 +62,10 @@
         #alertModal form input[type="text"],
         #alertModal form input[type="date"],
         #alertModal form select,
+        #itvModal form input[type="text"],
+        #itvModal form input[type="number"],
+        #itvModal form input[type="date"],
+        #itvModal form select,
         #vehicleModal form input[type="text"],
         #vehicleModal form input[type="number"],
         #vehicleModal form select,
@@ -81,7 +85,8 @@
         #recordModal form textarea,
         #fuelModal form textarea,
         #partModal form textarea,
-        #alertModal form textarea {
+        #alertModal form textarea,
+        #itvModal form textarea {
             width: 100%;
             min-width: 0;
             max-width: 100%;
@@ -116,6 +121,7 @@
         #recordModal form select,
         #fuelModal form select,
         #alertModal form select,
+        #itvModal form select,
         #vehicleModal form select {
             background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
             background-repeat: no-repeat;
@@ -235,15 +241,18 @@
         </section>
 
         <!-- Pestañas Principales -->
-        <nav class="bg-white dark:bg-slate-800 p-1.5 rounded-xl border border-slate-200 dark:border-slate-700/60 shadow-sm flex items-center space-x-1">
-            <button id="btnTabMaintenance" onclick="switchMainTab('maintenance')" class="flex-1 sm:flex-none px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-semibold bg-emerald-600 text-white transition text-center shadow-sm">
+        <nav class="bg-white dark:bg-slate-800 p-1.5 rounded-xl border border-slate-200 dark:border-slate-700/60 shadow-sm flex items-center space-x-1 overflow-x-auto">
+            <button id="btnTabMaintenance" onclick="switchMainTab('maintenance')" class="flex-1 sm:flex-none px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-semibold bg-emerald-600 text-white transition text-center shadow-sm whitespace-nowrap">
                 <i class="fa-solid fa-screwdriver-wrench mr-1.5"></i>Mantenimiento
             </button>
-            <button id="btnTabFuel" onclick="switchMainTab('fuel')" class="flex-1 sm:flex-none px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition text-center">
+            <button id="btnTabFuel" onclick="switchMainTab('fuel')" class="flex-1 sm:flex-none px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition text-center whitespace-nowrap">
                 <i class="fa-solid fa-gas-pump mr-1.5"></i>Repostajes
             </button>
-            <button id="btnTabParts" onclick="switchMainTab('parts')" class="flex-1 sm:flex-none px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition text-center">
+            <button id="btnTabParts" onclick="switchMainTab('parts')" class="flex-1 sm:flex-none px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition text-center whitespace-nowrap">
                 <i class="fa-solid fa-gears mr-1.5"></i>Recambios
+            </button>
+            <button id="btnTabItv" onclick="switchMainTab('itv')" class="flex-1 sm:flex-none px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition text-center whitespace-nowrap">
+                <i class="fa-solid fa-clipboard-check mr-1.5"></i>ITV
             </button>
         </nav>
 
@@ -253,9 +262,14 @@
             <section class="space-y-3">
                 <div class="flex items-center justify-between px-0.5">
                     <h3 class="text-[11px] sm:text-xs font-extrabold uppercase tracking-wider text-slate-500 dark:text-slate-400">Estado y Próximos Vencimientos</h3>
-                    <button onclick="openAlertModal()" class="text-xs font-bold text-amber-600 dark:text-amber-400 hover:underline flex items-center space-x-1">
-                        <i class="fa-solid fa-plus"></i><span>Nueva Alerta</span>
-                    </button>
+                    <div class="flex items-center space-x-3">
+                        <button onclick="openItvModal()" class="text-xs font-bold text-blue-600 dark:text-blue-400 hover:underline flex items-center space-x-1">
+                            <i class="fa-solid fa-shield-halved"></i><span>Registrar ITV</span>
+                        </button>
+                        <button onclick="openAlertModal()" class="text-xs font-bold text-amber-600 dark:text-amber-400 hover:underline flex items-center space-x-1">
+                            <i class="fa-solid fa-plus"></i><span>Nueva Alerta</span>
+                        </button>
+                    </div>
                 </div>
 
                 <!-- KPIs -->
@@ -291,7 +305,7 @@
                     </div>
                 </div>
 
-                <!-- Alertas Activas (Solo se despliega si ITV <= 30 días, caducada o existen alertas manuales) -->
+                <!-- Alertas Activas (ITV caducada/próxima desde tabla `itv` + alertas generales desde tabla `alertas`) -->
                 <div id="alertsContainer" class="hidden grid grid-cols-1 md:grid-cols-2 gap-3"></div>
             </section>
 
@@ -482,6 +496,62 @@
             <div id="partsContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4"></div>
         </div>
 
+        <!-- VISTA 4: HISTORIAL ITV (Tabla normalizada `itv`) -->
+        <div id="viewItv" class="hidden space-y-4 sm:space-y-6">
+            <!-- KPIs ITV -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                <div class="bg-white dark:bg-slate-800 p-3.5 sm:p-4 rounded-xl border border-slate-200 dark:border-slate-700/60 shadow-sm">
+                    <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Próximo Vencimiento</span>
+                    <div id="kpiItvNextDate" class="text-base sm:text-xl font-black text-slate-900 dark:text-white mt-1">--</div>
+                </div>
+                <div class="bg-white dark:bg-slate-800 p-3.5 sm:p-4 rounded-xl border border-slate-200 dark:border-slate-700/60 shadow-sm">
+                    <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Estado Actual</span>
+                    <div id="kpiItvStatus" class="text-base sm:text-xl font-black text-emerald-600 dark:text-emerald-400 mt-1">--</div>
+                </div>
+                <div class="bg-white dark:bg-slate-800 p-3.5 sm:p-4 rounded-xl border border-slate-200 dark:border-slate-700/60 shadow-sm">
+                    <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Inspecciones Registradas</span>
+                    <div id="kpiItvCount" class="text-base sm:text-xl font-black text-blue-600 dark:text-blue-400 mt-1">0</div>
+                </div>
+                <div class="bg-white dark:bg-slate-800 p-3.5 sm:p-4 rounded-xl border border-slate-200 dark:border-slate-700/60 shadow-sm">
+                    <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Gasto Acumulado ITV</span>
+                    <div id="kpiItvTotalCost" class="text-base sm:text-xl font-black text-slate-900 dark:text-white mt-1">0,00 €</div>
+                </div>
+            </div>
+
+            <!-- Cabecera acción ITV -->
+            <div class="bg-white dark:bg-slate-800 p-3.5 sm:p-4 rounded-xl border border-slate-200 dark:border-slate-700/60 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5">
+                <div>
+                    <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-700 dark:text-slate-200">Registro Oficial de Inspecciones Técnicas</h3>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Al guardar una nueva ITV se actualiza automáticamente la pegatina V-19 y el aviso de vencimiento.</p>
+                </div>
+                <button onclick="openItvModal()" class="bg-blue-600 hover:bg-blue-500 text-white px-4 py-2 rounded-lg text-xs font-bold transition shrink-0">
+                    <i class="fa-solid fa-plus mr-1.5"></i>Nueva Inspección ITV
+                </button>
+            </div>
+
+            <!-- Tabla / Lista Móvil ITV -->
+            <div class="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700/60 shadow-sm overflow-hidden">
+                <div id="itvMobileList" class="sm:hidden divide-y divide-slate-200 dark:divide-slate-700/60"></div>
+                <div class="hidden sm:block overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                        <thead>
+                            <tr class="bg-slate-50 dark:bg-slate-900/50 text-slate-500 dark:text-slate-400 text-[11px] uppercase border-b border-slate-200 dark:border-slate-700/60">
+                                <th class="px-3 sm:px-4 py-3">Fecha Inspección</th>
+                                <th class="px-3 sm:px-4 py-3">Válida Hasta</th>
+                                <th class="px-3 sm:px-4 py-3">Kilómetros</th>
+                                <th class="px-3 sm:px-4 py-3">Resultado</th>
+                                <th class="px-3 sm:px-4 py-3">Estación ITV</th>
+                                <th class="px-3 sm:px-4 py-3 text-right">Coste</th>
+                                <th class="px-3 sm:px-4 py-3">Notas</th>
+                                <th class="px-3 sm:px-4 py-3 text-center">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="itvTableBody" class="divide-y divide-slate-200 dark:divide-slate-700/60"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
         <!-- Sección de Exportación -->
         <section class="bg-white dark:bg-slate-800 p-4 rounded-xl border border-slate-200 dark:border-slate-700/60 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div class="space-y-1.5">
@@ -498,6 +568,10 @@
                     <label class="inline-flex items-center space-x-1.5 cursor-pointer">
                         <input type="checkbox" id="chkExportParts" checked class="rounded text-emerald-600 focus:ring-emerald-500">
                         <span>Recambios</span>
+                    </label>
+                    <label class="inline-flex items-center space-x-1.5 cursor-pointer">
+                        <input type="checkbox" id="chkExportItv" checked class="rounded text-blue-600 focus:ring-blue-500">
+                        <span>ITV</span>
                     </label>
                 </div>
             </div>
@@ -760,7 +834,59 @@
         </div>
     </div>
 
-    <!-- Modal: Alertas -->
+    <!-- Modal: ITV (Tabla normalizada `itv`) -->
+    <div id="itvModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center hidden p-0 sm:p-4">
+        <div class="bg-white dark:bg-slate-800 border-t sm:border border-slate-200 dark:border-slate-700 rounded-t-2xl sm:rounded-xl w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-2xl p-4 sm:p-6 modal-bottom-safe relative">
+            <button onclick="closeItvModal()" class="absolute top-4 right-4 text-slate-400 p-1"><i class="fa-solid fa-xmark text-xl"></i></button>
+            <h3 id="itvModalTitle" class="text-base sm:text-lg font-bold text-slate-900 dark:text-white mb-3"><i class="fa-solid fa-shield-halved text-blue-500 mr-2"></i>Registrar Inspección ITV</h3>
+            <form id="itvForm" onsubmit="handleSaveItv(event)" class="space-y-2.5">
+                <input type="hidden" id="itvRowIndex">
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div class="min-w-0">
+                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Fecha de Inspección</label>
+                        <input type="date" id="itvFechaInspeccion" onchange="autoCalculateItvExpiry()" class="w-full min-w-0 bg-slate-50 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg px-2.5 py-1.5 text-base sm:text-xs text-slate-800 dark:text-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    </div>
+                    <div class="min-w-0">
+                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Válida Hasta (Vencimiento) *</label>
+                        <input type="date" id="itvFechaVencimiento" required class="w-full min-w-0 bg-slate-50 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg px-2.5 py-1.5 text-base sm:text-xs text-slate-800 dark:text-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    </div>
+                </div>
+                <div class="grid grid-cols-3 gap-2">
+                    <div class="min-w-0">
+                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Resultado *</label>
+                        <select id="itvResultado" required class="w-full min-w-0 bg-slate-50 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg px-2 py-1.5 text-base sm:text-xs text-slate-800 dark:text-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                            <option value="Favorable">Favorable</option>
+                            <option value="Favorable (Defectos leves)">Favorable (Leves)</option>
+                            <option value="Desfavorable">Desfavorable</option>
+                            <option value="Negativa">Negativa</option>
+                        </select>
+                    </div>
+                    <div class="min-w-0">
+                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Kilómetros</label>
+                        <input type="number" id="itvKms" inputmode="numeric" pattern="[0-9]*" placeholder="165000" class="w-full min-w-0 bg-slate-50 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg px-2 py-1.5 text-base sm:text-xs text-slate-800 dark:text-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    </div>
+                    <div class="min-w-0">
+                        <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Coste (€)</label>
+                        <input type="number" step="0.01" id="itvCoste" inputmode="decimal" placeholder="45.50" class="w-full min-w-0 bg-slate-50 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg px-2 py-1.5 text-base sm:text-xs text-slate-800 dark:text-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Estación ITV</label>
+                    <input type="text" id="itvEstacion" placeholder="ITV Arganda, Applus+, TÜV Rheinland..." class="w-full bg-slate-50 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg px-2.5 py-1.5 text-base sm:text-xs text-slate-800 dark:text-white focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Observaciones / Notas</label>
+                    <textarea id="itvNotas" rows="2" placeholder="Sin defectos, próxima inspección anual..." class="w-full bg-slate-50 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg px-2.5 py-1.5 text-base sm:text-xs text-slate-800 dark:text-white focus:ring-2 focus:ring-blue-500 focus:outline-none"></textarea>
+                </div>
+                <div class="flex justify-end space-x-2.5 pt-2">
+                    <button type="button" onclick="closeItvModal()" class="px-4 py-2 bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 rounded-lg text-xs font-medium">Cancelar</button>
+                    <button type="submit" class="px-5 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-xs font-semibold">Guardar ITV</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Alertas Generales (Tabla `alertas`) -->
     <div id="alertModal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center hidden p-0 sm:p-4">
         <div class="bg-white dark:bg-slate-800 border-t sm:border border-slate-200 dark:border-slate-700 rounded-t-2xl sm:rounded-xl w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-2xl p-4 sm:p-6 modal-bottom-safe relative">
             <button onclick="closeAlertModal()" class="absolute top-4 right-4 text-slate-400 p-1"><i class="fa-solid fa-xmark text-xl"></i></button>
@@ -769,13 +895,12 @@
                 <input type="hidden" id="alertRowIndex">
                 <div>
                     <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Título de la Alerta *</label>
-                    <input type="text" id="alertTitulo" required placeholder="Próxima ITV, Cambio de seguro..." class="w-full bg-slate-50 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg px-2.5 py-1.5 text-base sm:text-xs text-slate-800 dark:text-white focus:ring-2 focus:ring-amber-500 focus:outline-none">
+                    <input type="text" id="alertTitulo" required placeholder="Renovación seguro, Impuesto circulación..." class="w-full bg-slate-50 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg px-2.5 py-1.5 text-base sm:text-xs text-slate-800 dark:text-white focus:ring-2 focus:ring-amber-500 focus:outline-none">
                 </div>
                 <div class="grid grid-cols-2 gap-2.5">
                     <div class="min-w-0">
                         <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Tipo de Alerta *</label>
                         <select id="alertTipo" required class="w-full min-w-0 bg-slate-50 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg px-2.5 py-1.5 text-base sm:text-xs text-slate-800 dark:text-white focus:ring-2 focus:ring-amber-500 focus:outline-none">
-                            <option value="itv">Inspección Técnica (ITV)</option>
                             <option value="warning">Aviso importante (Naranja)</option>
                             <option value="info">Información (Azul)</option>
                         </select>
@@ -966,6 +1091,9 @@
             } else if (action === 'maintenance') {
                 switchMainTab('maintenance');
                 setTimeout(() => openRecordModal(), 300);
+            } else if (action === 'itv') {
+                switchMainTab('itv');
+                setTimeout(() => openItvModal(), 300);
             }
         });
 
@@ -1471,7 +1599,8 @@
                     supabaseClient.from('mantenimiento').update({ user_id: newUserId }).in('vehiculo', namesToMatch),
                     supabaseClient.from('repostajes').update({ user_id: newUserId }).in('vehiculo', namesToMatch),
                     supabaseClient.from('recambios').update({ user_id: newUserId }).in('vehiculo', namesToMatch),
-                    supabaseClient.from('alertas').update({ user_id: newUserId }).in('vehiculo', namesToMatch)
+                    supabaseClient.from('alertas').update({ user_id: newUserId }).in('vehiculo', namesToMatch),
+                    supabaseClient.from('itv').update({ user_id: newUserId }).in('vehiculo', namesToMatch)
                 ]);
 
                 const failed = results.find(r => r.error);
@@ -1529,6 +1658,13 @@
                 });
             }
 
+            if (Array.isArray(car.itvs)) {
+                car.itvs.forEach(item => {
+                    const km = Number(item.kms || 0);
+                    if (km > maxKm) maxKm = km;
+                });
+            }
+
             if (Array.isArray(fuelRecords)) {
                 const carFuel = fuelRecords.filter(f => f.vehiculo === car.dbName || f.vehiculo === car.name);
                 carFuel.forEach(f => {
@@ -1545,12 +1681,13 @@
             showToast("Sincronizando...");
 
             try {
-                const [maintRes, fuelRes, partsRes, alertsRes, vehRes] = await Promise.all([
+                const [maintRes, fuelRes, partsRes, alertsRes, vehRes, itvRes] = await Promise.all([
                     supabaseClient.from('mantenimiento').select('*'),
                     supabaseClient.from('repostajes').select('*'),
                     supabaseClient.from('recambios').select('*'),
                     supabaseClient.from('alertas').select('*'),
-                    supabaseClient.from('vehiculos').select('*')
+                    supabaseClient.from('vehiculos').select('*'),
+                    supabaseClient.from('itv').select('*')
                 ]);
 
                 const maintData = maintRes.data || [];
@@ -1558,6 +1695,7 @@
                 const partsData = partsRes.data || [];
                 const alertsData = alertsRes.data || [];
                 rawVehiclesData = vehRes.data || [];
+                const itvData = itvRes.data || [];
 
                 vehicles = rawVehiclesData.map(v => ({
                     id: v.id_alias || String(v.id),
@@ -1575,7 +1713,8 @@
                     intervalMonths: v.interval_months || 12,
                     records: [],
                     parts: [],
-                    alerts: []
+                    alerts: [],
+                    itvs: []
                 }));
 
                 if (vehicles.length > 0 && !vehicles.some(v => v.id === activeVehicleId)) {
@@ -1588,46 +1727,22 @@
 
                     car.parts = partsData.filter(p => p.vehiculo === car.dbName || p.vehiculo === car.name);
 
-                    const dbAlerts = alertsData.filter(a => a.vehiculo === car.dbName || a.vehiculo === car.name).map(a => ({
-                        id: a.id,
-                        title: a.titulo,
-                        desc: a.descripcion,
-                        type: a.tipo || 'warning',
-                        fecha: a.fecha || null,
-                        isManual: true
-                    }));
+                    // Inspecciones ITV desde tabla normalizada `itv`
+                    car.itvs = itvData
+                        .filter(i => i.vehiculo === car.dbName || i.vehiculo === car.name)
+                        .map(i => ({ ...i, coste: parseCost(i.coste) }))
+                        .sort((a, b) => (parseDate(b.fecha_vencimiento) || 0) - (parseDate(a.fecha_vencimiento) || 0));
 
-                    let autoItvAlert = null;
-                    const itvRecords = (car.records || []).filter(r => {
-                        const t = String(r.tipo || '').toLowerCase();
-                        const d = String(r.detalle || '').toLowerCase();
-                        return t.includes("itv") || d.includes("itv");
-                    }).sort((a, b) => (parseDate(b.fecha) || 0) - (parseDate(a.fecha) || 0));
-
-                    if (itvRecords.length > 0) {
-                        const lastItvDate = parseDate(itvRecords[0].fecha);
-                        if (lastItvDate) {
-                            const nextItvDate = new Date(lastItvDate);
-                            nextItvDate.setFullYear(nextItvDate.getFullYear() + 1);
-                            autoItvAlert = {
-                                id: 'auto-itv',
-                                title: 'Próxima ITV',
-                                desc: `Inspección prevista para el ${formatDateDisplay(nextItvDate)}`,
-                                type: 'itv',
-                                fecha: formatDateISO(nextItvDate),
-                                isManual: false
-                            };
-                        }
-                    }
-
-                    const hasManualItv = dbAlerts.some(a => String(a.type).toLowerCase() === 'itv' || String(a.title).toLowerCase().includes('itv'));
-                    if (hasManualItv) {
-                        car.alerts = dbAlerts;
-                    } else if (autoItvAlert) {
-                        car.alerts = [autoItvAlert, ...dbAlerts];
-                    } else {
-                        car.alerts = dbAlerts;
-                    }
+                    // Alertas generales desde tabla `alertas` (excluyendo cualquier residual de ITV)
+                    car.alerts = alertsData
+                        .filter(a => (a.vehiculo === car.dbName || a.vehiculo === car.name) && String(a.tipo || '').toLowerCase() !== 'itv')
+                        .map(a => ({
+                            id: a.id,
+                            title: a.titulo,
+                            desc: a.descripcion,
+                            type: a.tipo || 'warning',
+                            fecha: a.fecha || null
+                        }));
 
                     updateCarKms(car);
                 });
@@ -1636,6 +1751,7 @@
                 renderDashboard();
                 if (activeMainTab === 'fuel') renderFuelDashboard();
                 if (activeMainTab === 'parts') renderParts();
+                if (activeMainTab === 'itv') renderItvDashboard();
                 showToast("Datos sincronizados.");
             } catch (err) {
                 console.error("Error en Supabase:", err);
@@ -1648,42 +1764,54 @@
             const btnMaint = document.getElementById("btnTabMaintenance");
             const btnFuel = document.getElementById("btnTabFuel");
             const btnParts = document.getElementById("btnTabParts");
+            const btnItv = document.getElementById("btnTabItv");
 
             const viewMaint = document.getElementById("viewMaintenance");
             const viewFuel = document.getElementById("viewFuel");
             const viewParts = document.getElementById("viewParts");
+            const viewItv = document.getElementById("viewItv");
             const lblAdd = document.getElementById("lblHeaderAdd");
             const btnHeaderAdd = document.getElementById("btnHeaderAdd");
             const fabAddBtn = document.getElementById("fabAddBtn");
 
-            btnMaint.className = "flex-1 sm:flex-none px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition text-center";
-            btnFuel.className = "flex-1 sm:flex-none px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition text-center";
-            btnParts.className = "flex-1 sm:flex-none px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition text-center";
+            const inactiveClass = "flex-1 sm:flex-none px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition text-center whitespace-nowrap";
+            btnMaint.className = inactiveClass;
+            btnFuel.className = inactiveClass;
+            btnParts.className = inactiveClass;
+            btnItv.className = inactiveClass;
 
             viewMaint.classList.add("hidden");
             viewFuel.classList.add("hidden");
             viewParts.classList.add("hidden");
+            viewItv.classList.add("hidden");
 
             if (tab === 'maintenance') {
-                btnMaint.className = "flex-1 sm:flex-none px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-semibold bg-emerald-600 text-white transition text-center shadow-sm";
+                btnMaint.className = "flex-1 sm:flex-none px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-semibold bg-emerald-600 text-white transition text-center shadow-sm whitespace-nowrap";
                 viewMaint.classList.remove("hidden");
                 lblAdd.innerText = "Añadir Mantenimiento";
                 if (btnHeaderAdd) btnHeaderAdd.className = "hidden sm:inline-flex h-9 sm:h-10 bg-emerald-600 hover:bg-emerald-500 text-white px-3.5 rounded-lg text-xs font-bold shadow-md transition items-center justify-center space-x-1.5 active:scale-95";
                 if (fabAddBtn) fabAddBtn.className = "sm:hidden fixed fab-bottom-safe right-5 z-40 bg-emerald-600 active:bg-emerald-700 text-white w-14 h-14 rounded-full shadow-2xl border-2 border-white/20 flex items-center justify-center transition-all active:scale-90";
             } else if (tab === 'fuel') {
-                btnFuel.className = "flex-1 sm:flex-none px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-semibold bg-purple-600 text-white transition text-center shadow-sm";
+                btnFuel.className = "flex-1 sm:flex-none px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-semibold bg-purple-600 text-white transition text-center shadow-sm whitespace-nowrap";
                 viewFuel.classList.remove("hidden");
                 lblAdd.innerText = "Añadir Repostaje";
                 if (btnHeaderAdd) btnHeaderAdd.className = "hidden sm:inline-flex h-9 sm:h-10 bg-purple-600 hover:bg-purple-500 text-white px-3.5 rounded-lg text-xs font-bold shadow-md transition items-center justify-center space-x-1.5 active:scale-95";
                 if (fabAddBtn) fabAddBtn.className = "sm:hidden fixed fab-bottom-safe right-5 z-40 bg-purple-600 active:bg-purple-700 text-white w-14 h-14 rounded-full shadow-2xl border-2 border-white/20 flex items-center justify-center transition-all active:scale-90";
                 renderFuelDashboard();
-            } else {
-                btnParts.className = "flex-1 sm:flex-none px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-semibold bg-emerald-600 text-white transition text-center shadow-sm";
+            } else if (tab === 'parts') {
+                btnParts.className = "flex-1 sm:flex-none px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-semibold bg-emerald-600 text-white transition text-center shadow-sm whitespace-nowrap";
                 viewParts.classList.remove("hidden");
                 lblAdd.innerText = "Añadir Recambio";
                 if (btnHeaderAdd) btnHeaderAdd.className = "hidden sm:inline-flex h-9 sm:h-10 bg-emerald-600 hover:bg-emerald-500 text-white px-3.5 rounded-lg text-xs font-bold shadow-md transition items-center justify-center space-x-1.5 active:scale-95";
                 if (fabAddBtn) fabAddBtn.className = "sm:hidden fixed fab-bottom-safe right-5 z-40 bg-emerald-600 active:bg-emerald-700 text-white w-14 h-14 rounded-full shadow-2xl border-2 border-white/20 flex items-center justify-center transition-all active:scale-90";
                 renderParts();
+            } else if (tab === 'itv') {
+                btnItv.className = "flex-1 sm:flex-none px-2.5 sm:px-3 py-1.5 rounded-md text-xs font-semibold bg-blue-600 text-white transition text-center shadow-sm whitespace-nowrap";
+                viewItv.classList.remove("hidden");
+                lblAdd.innerText = "Registrar ITV";
+                if (btnHeaderAdd) btnHeaderAdd.className = "hidden sm:inline-flex h-9 sm:h-10 bg-blue-600 hover:bg-blue-500 text-white px-3.5 rounded-lg text-xs font-bold shadow-md transition items-center justify-center space-x-1.5 active:scale-95";
+                if (fabAddBtn) fabAddBtn.className = "sm:hidden fixed fab-bottom-safe right-5 z-40 bg-blue-600 active:bg-blue-700 text-white w-14 h-14 rounded-full shadow-2xl border-2 border-white/20 flex items-center justify-center transition-all active:scale-90";
+                renderItvDashboard();
             }
         }
 
@@ -1695,8 +1823,10 @@
             if (!checkAuthOrLogin()) return;
             if (activeMainTab === 'maintenance') {
                 openRecordModal();
-            } else {
+            } else if (activeMainTab === 'parts') {
                 openPartModal();
+            } else if (activeMainTab === 'itv') {
+                openItvModal();
             }
         }
 
@@ -1727,6 +1857,7 @@
             localStorage.setItem("activeVehicleId", id);
             renderDashboard();
             if (activeMainTab === 'fuel') renderFuelDashboard();
+            if (activeMainTab === 'itv') renderItvDashboard();
         }
 
         function getActiveVehicle() { return vehicles.find(v => v.id === activeVehicleId); }
@@ -1913,6 +2044,39 @@
             }
         }
 
+        function getActiveItvRecord(car) {
+            if (!car) return null;
+            const list = car.itvs || [];
+            if (list.length > 0) {
+                // Priorizar la última favorable o la de vencimiento más lejano
+                const favorable = list.filter(i => String(i.resultado || '').toLowerCase().includes('favorable'));
+                const targetList = favorable.length > 0 ? favorable : list;
+                return [...targetList].sort((a, b) => (parseDate(b.fecha_vencimiento) || 0) - (parseDate(a.fecha_vencimiento) || 0))[0];
+            }
+            // Fallback por si hubiera un mantenimiento antiguo de ITV y no se hubiera migrado aún
+            const itvRecords = (car.records || []).filter(r => {
+                const t = String(r.tipo || '').toLowerCase();
+                const d = String(r.detalle || '').toLowerCase();
+                return t.includes("itv") || d.includes("itv");
+            }).sort((a, b) => (parseDate(b.fecha) || 0) - (parseDate(a.fecha) || 0));
+
+            if (itvRecords.length > 0) {
+                const lastItvDate = parseDate(itvRecords[0].fecha);
+                if (lastItvDate) {
+                    const nextItvDate = new Date(lastItvDate);
+                    nextItvDate.setFullYear(nextItvDate.getFullYear() + 1);
+                    return {
+                        id: null,
+                        fecha_inspeccion: formatDateISO(lastItvDate),
+                        fecha_vencimiento: formatDateISO(nextItvDate),
+                        resultado: 'Favorable',
+                        isDerived: true
+                    };
+                }
+            }
+            return null;
+        }
+
         function renderDashboard() {
             const car = getActiveVehicle();
             const editVehBtn = document.getElementById("btnEditVehicle");
@@ -2000,6 +2164,7 @@
             renderNextServiceEstimations(car);
             renderTable();
             renderParts();
+            renderItvDashboard();
         }
 
         function renderNextServiceEstimations(car) {
@@ -2119,18 +2284,18 @@
             };
         }
 
-        function renderHeaderITVSticker(itvAlert) {
+        function renderHeaderITVSticker(activeItv) {
             const slot = document.getElementById("vehicleItvStickerSlot");
             const divider = document.getElementById("vehicleItvDivider");
             if (!slot) return;
 
-            if (!itvAlert || !itvAlert.fecha) {
+            if (!activeItv || !activeItv.fecha_vencimiento) {
                 slot.innerHTML = "";
                 if (divider) divider.classList.add("hidden");
                 return;
             }
 
-            const evalItv = getItvEvaluation(itvAlert.fecha);
+            const evalItv = getItvEvaluation(activeItv.fecha_vencimiento);
             if (!evalItv) {
                 slot.innerHTML = "";
                 if (divider) divider.classList.add("hidden");
@@ -2180,12 +2345,8 @@
                 statusBadgeHTML = `<span class="inline-flex items-center gap-1 text-[10px] font-extrabold px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-600 dark:text-amber-400 mt-0.5">Quedan ${evalItv.diffDays}d</span>`;
             }
 
-            const clickAction = (itvAlert.isManual && itvAlert.id)
-                ? `openAlertModal('${itvAlert.id}')`
-                : `openAlertModal()`;
-
             slot.innerHTML = `
-                <button type="button" onclick="${clickAction}" class="group flex items-center gap-3 text-left rounded-xl p-1 -m-1 hover:bg-slate-50 dark:hover:bg-slate-700/40 transition" title="Vencimiento ITV: ${formatDateDisplay(targetDate)} (Pulsa para configurar)">
+                <button type="button" onclick="switchMainTab('itv')" class="group flex items-center gap-3 text-left rounded-xl p-1 -m-1 hover:bg-slate-50 dark:hover:bg-slate-700/40 transition" title="Vencimiento ITV: ${formatDateDisplay(targetDate)} (Pulsa para ver historial ITV)">
                     <div class="w-[132px] h-[68px] ${colorBg} ${expiredPulse} rounded-lg border-2 shadow-sm flex flex-col justify-between px-2 py-1.5 shrink-0 select-none font-sans group-hover:scale-[1.03] transition-transform overflow-hidden">
                         <div class="flex items-center justify-between border-b border-black/20 pb-0.5 text-[8px] font-black tracking-tight leading-none">
                             <span class="flex items-center gap-0.5">
@@ -2204,59 +2365,31 @@
                     </div>
                     <div class="min-w-0">
                         <span class="text-[10px] uppercase font-bold tracking-wider text-slate-400 block">Validez ITV</span>
-                        <span class="text-xs sm:text-sm font-extrabold text-slate-800 dark:text-slate-100 block leading-tight group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition">${formattedMonthYear}</span>
+                        <span class="text-xs sm:text-sm font-extrabold text-slate-800 dark:text-slate-100 block leading-tight group-hover:text-blue-600 dark:group-hover:text-blue-400 transition">${formattedMonthYear}</span>
                         ${statusBadgeHTML}
                     </div>
                 </button>
             `;
         }
 
-        function openQuickItvRecordModal() {
-            openRecordModal();
-            const tipoEl = document.getElementById("formTipo");
-            const detalleEl = document.getElementById("formDetalle");
-            if (tipoEl) {
-                const itvOpt = Array.from(tipoEl.options).find(o => o.value.toLowerCase().includes("itv"));
-                if (itvOpt) tipoEl.value = itvOpt.value;
-            }
-            if (detalleEl && !detalleEl.value) {
-                detalleEl.value = "Inspección Técnica Periódica (ITV) favorable";
-            }
-        }
-
         function renderAlerts(car) {
             const container = document.getElementById("alertsContainer");
             container.innerHTML = "";
-            const allAlerts = car.alerts || [];
+            const generalAlerts = car.alerts || [];
+            const activeItv = getActiveItvRecord(car);
 
-            const itvAlert = allAlerts.find(a => {
-                const t = String(a.title || '').toLowerCase();
-                const tp = String(a.type || '').toLowerCase();
-                return t.includes("itv") || tp.includes("itv");
-            });
-            renderHeaderITVSticker(itvAlert);
+            renderHeaderITVSticker(activeItv);
 
             let visibleAlertsCount = 0;
+            let isItvExpiredFlag = false;
 
-            allAlerts.forEach(a => {
-                const titleLower = String(a.title || '').toLowerCase();
-                const typeLower = String(a.type || '').toLowerCase();
-                const isItv = titleLower.includes("itv") || typeLower.includes("itv");
-
-                if (isItv) {
-                    const evalItv = getItvEvaluation(a.fecha);
-                    if (!evalItv || evalItv.isValid) return;
-
+            // 1. Evaluar ITV desde la tabla normalizada `itv`
+            if (activeItv && activeItv.fecha_vencimiento) {
+                const evalItv = getItvEvaluation(activeItv.fecha_vencimiento);
+                if (evalItv && !evalItv.isValid) {
                     visibleAlertsCount++;
-
-                    const actionBtnsHTML = (a.isManual && a.id) ? `
-                        <div class="flex items-center space-x-1 shrink-0">
-                            <button onclick="openAlertModal('${a.id}')" class="w-8 h-8 flex items-center justify-center text-slate-500 hover:text-blue-600 bg-white/70 dark:bg-slate-800/70 rounded-lg" title="Editar"><i class="fa-solid fa-pen-to-square text-xs"></i></button>
-                            <button onclick="deleteAlert('${a.id}')" class="w-8 h-8 flex items-center justify-center text-slate-500 hover:text-rose-600 bg-white/70 dark:bg-slate-800/70 rounded-lg" title="Eliminar"><i class="fa-solid fa-trash-can text-xs"></i></button>
-                        </div>
-                    ` : '';
-
                     if (evalItv.isExpired) {
+                        isItvExpiredFlag = true;
                         const daysAgo = Math.abs(evalItv.diffDays);
                         container.innerHTML += `
                             <div class="col-span-1 md:col-span-2 bg-rose-50 dark:bg-rose-950/60 border-2 border-rose-500 p-4 rounded-xl shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -2275,10 +2408,9 @@
                                     </div>
                                 </div>
                                 <div class="flex items-center gap-2 shrink-0 self-end sm:self-center">
-                                    <button onclick="openQuickItvRecordModal()" class="bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold px-3.5 py-2 rounded-lg shadow-sm transition active:scale-95">
+                                    <button onclick="openItvModal()" class="bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold px-3.5 py-2 rounded-lg shadow-sm transition active:scale-95">
                                         Registrar ITV pasada
                                     </button>
-                                    ${actionBtnsHTML}
                                 </div>
                             </div>`;
                     } else if (evalItv.isDueSoon) {
@@ -2292,40 +2424,50 @@
                                         <span class="bg-amber-500/20 text-amber-700 dark:text-amber-300 text-[10px] uppercase font-extrabold px-2 py-0.5 rounded">
                                             Vence en ${evalItv.diffDays} ${evalItv.diffDays === 1 ? 'día' : 'días'}
                                         </span>
-                                        <h4 class="font-extrabold text-slate-900 dark:text-white text-sm mt-1 truncate">${escapeHTML(a.title || 'Próxima ITV')}</h4>
+                                        <h4 class="font-extrabold text-slate-900 dark:text-white text-sm mt-1 truncate">Próxima Inspección Técnica (ITV)</h4>
                                         <p class="text-slate-600 dark:text-slate-300 text-xs mt-0.5">Fecha límite: ${formatDateDisplay(evalItv.targetDate)}</p>
                                     </div>
                                 </div>
                                 <div class="flex items-center gap-1.5 shrink-0">
-                                    <button onclick="openQuickItvRecordModal()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold px-3 py-1.5 rounded-lg transition">
+                                    <button onclick="openItvModal()" class="bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold px-3 py-1.5 rounded-lg transition">
                                         Registrar
                                     </button>
-                                    ${actionBtnsHTML}
                                 </div>
                             </div>`;
                     }
-                } else {
-                    visibleAlertsCount++;
-                    const actionBtnsHTML = (a.isManual && a.id) ? `
-                        <div class="flex items-center space-x-1 shrink-0 ml-auto">
-                            <button onclick="openAlertModal('${a.id}')" class="w-9 h-9 flex items-center justify-center text-slate-400 hover:text-blue-500 bg-slate-100 dark:bg-slate-700/50 rounded-lg"><i class="fa-solid fa-pen-to-square text-xs"></i></button>
-                            <button onclick="deleteAlert('${a.id}')" class="w-9 h-9 flex items-center justify-center text-slate-400 hover:text-rose-500 bg-slate-100 dark:bg-slate-700/50 rounded-lg"><i class="fa-solid fa-trash-can text-xs"></i></button>
-                        </div>
-                    ` : '';
-                    container.innerHTML += `
-                        <div class="bg-amber-500/10 dark:bg-amber-950/40 border border-amber-500/30 p-3.5 rounded-xl flex items-center justify-between space-x-3 text-xs sm:text-sm">
-                            <div class="flex items-start space-x-3 min-w-0">
-                                <i class="fa-solid fa-triangle-exclamation text-amber-500 text-base mt-0.5 shrink-0"></i>
-                                <div class="min-w-0"><h4 class="font-bold truncate">${escapeHTML(a.title)}</h4><p class="text-slate-600 dark:text-slate-300 text-xs mt-0.5">${escapeHTML(a.desc)}</p></div>
-                            </div>
-                            ${actionBtnsHTML}
-                        </div>`;
                 }
+            }
+
+            // 2. Alertas generales desde la tabla `alertas`
+            generalAlerts.forEach(a => {
+                visibleAlertsCount++;
+                const isInfo = String(a.type || '').toLowerCase() === 'info';
+                const cardStyle = isInfo
+                    ? "bg-blue-500/10 dark:bg-blue-950/40 border border-blue-500/30"
+                    : "bg-amber-500/10 dark:bg-amber-950/40 border border-amber-500/30";
+                const iconClass = isInfo ? "fa-circle-info text-blue-500" : "fa-triangle-exclamation text-amber-500";
+                const dateBadge = a.fecha ? `<span class="text-[10px] font-mono text-slate-500 dark:text-slate-400 block mt-0.5"><i class="fa-regular fa-calendar mr-1"></i>${formatDateDisplay(a.fecha)}</span>` : '';
+
+                container.innerHTML += `
+                    <div class="${cardStyle} p-3.5 rounded-xl flex items-center justify-between space-x-3 text-xs sm:text-sm">
+                        <div class="flex items-start space-x-3 min-w-0">
+                            <i class="fa-solid ${iconClass} text-base mt-0.5 shrink-0"></i>
+                            <div class="min-w-0">
+                                <h4 class="font-bold truncate">${escapeHTML(a.title)}</h4>
+                                <p class="text-slate-600 dark:text-slate-300 text-xs mt-0.5">${escapeHTML(a.desc)}</p>
+                                ${dateBadge}
+                            </div>
+                        </div>
+                        <div class="flex items-center space-x-1 shrink-0 ml-auto">
+                            <button onclick="openAlertModal('${a.id}')" class="w-9 h-9 flex items-center justify-center text-slate-400 hover:text-blue-500 bg-slate-100 dark:bg-slate-700/50 rounded-lg" title="Editar"><i class="fa-solid fa-pen-to-square text-xs"></i></button>
+                            <button onclick="deleteAlert('${a.id}')" class="w-9 h-9 flex items-center justify-center text-slate-400 hover:text-rose-500 bg-slate-100 dark:bg-slate-700/50 rounded-lg" title="Eliminar"><i class="fa-solid fa-trash-can text-xs"></i></button>
+                        </div>
+                    </div>`;
             });
 
             const kpiAlertEl = document.getElementById("kpiAlertCount");
             kpiAlertEl.innerText = visibleAlertsCount;
-            if (itvAlert && getItvEvaluation(itvAlert.fecha)?.isExpired) {
+            if (isItvExpiredFlag) {
                 kpiAlertEl.className = "text-lg sm:text-2xl font-black text-rose-600 dark:text-rose-400 mt-1";
             } else if (visibleAlertsCount > 0) {
                 kpiAlertEl.className = "text-lg sm:text-2xl font-black text-amber-500 mt-1";
@@ -2680,7 +2822,6 @@
                 return matchesDate;
             });
 
-            // Orden descendente por fecha con desempate por odómetro (kms)
             filtered.sort((a, b) => {
                 const diffDate = (parseDate(b.fecha) || new Date(0)) - (parseDate(a.fecha) || new Date(0));
                 if (diffDate !== 0) return diffDate;
@@ -2880,6 +3021,220 @@
             }).join('');
         }
 
+        // --- VISTA Y GESTIÓN DE ITV (TABLA NORMALIZADA `itv`) ---
+
+        function renderItvDashboard() {
+            const car = getActiveVehicle();
+            if (!car) return;
+
+            const list = [...(car.itvs || [])].sort((a, b) => (parseDate(b.fecha_vencimiento) || 0) - (parseDate(a.fecha_vencimiento) || 0));
+            const activeItv = getActiveItvRecord(car);
+
+            const kpiNext = document.getElementById("kpiItvNextDate");
+            const kpiStatus = document.getElementById("kpiItvStatus");
+            const kpiCount = document.getElementById("kpiItvCount");
+            const kpiCost = document.getElementById("kpiItvTotalCost");
+
+            const totalItvCost = list.reduce((sum, item) => sum + Number(item.coste || 0), 0);
+            if (kpiCount) kpiCount.innerText = list.length;
+            if (kpiCost) kpiCost.innerText = `${totalItvCost.toLocaleString('es-ES', {minimumFractionDigits:2})} €`;
+
+            if (activeItv && activeItv.fecha_vencimiento) {
+                const evalItv = getItvEvaluation(activeItv.fecha_vencimiento);
+                if (kpiNext) kpiNext.innerText = formatDateDisplay(activeItv.fecha_vencimiento);
+                if (kpiStatus && evalItv) {
+                    if (evalItv.isExpired) {
+                        kpiStatus.innerText = `Caducada (${Math.abs(evalItv.diffDays)}d)`;
+                        kpiStatus.className = "text-base sm:text-xl font-black text-rose-600 dark:text-rose-400 mt-1";
+                    } else if (evalItv.isDueSoon) {
+                        kpiStatus.innerText = `Vence en ${evalItv.diffDays}d`;
+                        kpiStatus.className = "text-base sm:text-xl font-black text-amber-500 mt-1";
+                    } else {
+                        kpiStatus.innerText = "En vigor";
+                        kpiStatus.className = "text-base sm:text-xl font-black text-emerald-600 dark:text-emerald-400 mt-1";
+                    }
+                }
+            } else {
+                if (kpiNext) kpiNext.innerText = "Sin fecha";
+                if (kpiStatus) {
+                    kpiStatus.innerText = "Pendiente";
+                    kpiStatus.className = "text-base sm:text-xl font-black text-slate-400 mt-1";
+                }
+            }
+
+            const tbody = document.getElementById("itvTableBody");
+            const mobileList = document.getElementById("itvMobileList");
+            if (!tbody) return;
+
+            if (list.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="8" class="px-4 py-8 text-center text-slate-400 font-semibold">No hay inspecciones ITV registradas para este vehículo.</td></tr>`;
+                if (mobileList) {
+                    mobileList.innerHTML = `<div class="px-4 py-8 text-center text-xs text-slate-400 font-semibold">No hay inspecciones ITV registradas para este vehículo.</div>`;
+                }
+                return;
+            }
+
+            if (mobileList) {
+                mobileList.innerHTML = list.map(item => {
+                    const resLower = String(item.resultado || '').toLowerCase();
+                    const badgeClass = resLower.includes('favorable')
+                        ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
+                        : 'bg-rose-500/15 text-rose-600 dark:text-rose-400';
+
+                    return `
+                        <div class="p-3.5 space-y-2 hover:bg-slate-50 dark:hover:bg-slate-700/20 transition">
+                            <div class="flex items-start justify-between gap-2">
+                                <div class="space-y-0.5 min-w-0">
+                                    <div class="flex flex-wrap items-center gap-1.5">
+                                        <span class="px-2 py-0.5 rounded text-[11px] font-bold ${badgeClass}">${escapeHTML(item.resultado || 'Favorable')}</span>
+                                        <span class="text-xs font-mono font-bold text-slate-800 dark:text-slate-100">Válida hasta: ${formatDateDisplay(item.fecha_vencimiento)}</span>
+                                    </div>
+                                    <div class="text-[11px] text-slate-500 dark:text-slate-400 font-mono">
+                                        ${item.fecha_inspeccion ? `Inspección: ${formatDateDisplay(item.fecha_inspeccion)}` : ''}
+                                        ${item.kms ? ` • ${Number(item.kms).toLocaleString('es-ES')} km` : ''}
+                                    </div>
+                                </div>
+                                <span class="font-extrabold text-sm text-slate-900 dark:text-white shrink-0">
+                                    ${Number(item.coste || 0) > 0 ? Number(item.coste).toFixed(2) + ' €' : '--'}
+                                </span>
+                            </div>
+                            ${(item.estacion || item.notas) ? `<p class="text-xs text-slate-600 dark:text-slate-300">${escapeHTML([item.estacion, item.notas].filter(Boolean).join(' — '))}</p>` : ''}
+                            <div class="flex justify-end space-x-1.5 pt-0.5">
+                                <button onclick="openItvModal('${item.id}')" class="px-2.5 py-1 text-[11px] font-semibold text-slate-600 dark:text-slate-300 hover:text-blue-600 bg-slate-100 dark:bg-slate-700/60 rounded-lg transition">
+                                    <i class="fa-solid fa-pen-to-square mr-1"></i>Editar
+                                </button>
+                                <button onclick="deleteItvRecord('${item.id}')" class="w-7 h-7 flex items-center justify-center text-slate-400 hover:text-rose-500 bg-slate-100 dark:bg-slate-700/60 rounded-lg transition">
+                                    <i class="fa-solid fa-trash-can text-xs"></i>
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            tbody.innerHTML = list.map(item => {
+                const resLower = String(item.resultado || '').toLowerCase();
+                const badgeClass = resLower.includes('favorable')
+                    ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                    : 'bg-rose-500/15 text-rose-700 dark:text-rose-300';
+
+                return `
+                    <tr class="hover:bg-slate-50 dark:hover:bg-slate-700/30 transition">
+                        <td class="px-3 sm:px-4 py-3 font-mono whitespace-nowrap">${item.fecha_inspeccion ? formatDateDisplay(item.fecha_inspeccion) : '--'}</td>
+                        <td class="px-3 sm:px-4 py-3 font-mono font-bold whitespace-nowrap text-blue-600 dark:text-blue-400">${formatDateDisplay(item.fecha_vencimiento)}</td>
+                        <td class="px-3 sm:px-4 py-3 font-mono whitespace-nowrap">${item.kms ? Number(item.kms).toLocaleString('es-ES') + ' km' : '--'}</td>
+                        <td class="px-3 sm:px-4 py-3"><span class="inline-block px-2 py-0.5 rounded text-[11px] font-bold ${badgeClass}">${escapeHTML(item.resultado || 'Favorable')}</span></td>
+                        <td class="px-3 sm:px-4 py-3 text-slate-500">${escapeHTML(item.estacion || '--')}</td>
+                        <td class="px-3 sm:px-4 py-3 text-right font-semibold whitespace-nowrap">${Number(item.coste || 0) > 0 ? Number(item.coste).toFixed(2) + ' €' : '--'}</td>
+                        <td class="px-3 sm:px-4 py-3 text-slate-500">${escapeHTML(item.notas || '--')}</td>
+                        <td class="px-3 sm:px-4 py-3 text-center whitespace-nowrap">
+                            <div class="flex items-center justify-center space-x-1">
+                                <button onclick="openItvModal('${item.id}')" class="w-8 h-8 text-slate-400 hover:text-blue-500 bg-slate-100 dark:bg-slate-700/50 rounded-lg"><i class="fa-solid fa-pen-to-square text-xs"></i></button>
+                                <button onclick="deleteItvRecord('${item.id}')" class="w-8 h-8 text-slate-400 hover:text-rose-500 bg-slate-100 dark:bg-slate-700/50 rounded-lg"><i class="fa-solid fa-trash-can text-xs"></i></button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function autoCalculateItvExpiry() {
+            const inspVal = document.getElementById("itvFechaInspeccion").value;
+            const vencInput = document.getElementById("itvFechaVencimiento");
+            if (!inspVal || !vencInput) return;
+            const d = parseDate(inspVal);
+            if (!d) return;
+            const nextYear = new Date(d);
+            nextYear.setFullYear(nextYear.getFullYear() + 1);
+            vencInput.value = formatDateISO(nextYear);
+        }
+
+        function openItvModal(id = null) {
+            if (!checkAuthOrLogin()) return;
+            const car = getActiveVehicle();
+            if (!car) return;
+
+            const modal = document.getElementById("itvModal");
+            if (id) {
+                const item = (car.itvs || []).find(i => String(i.id) === String(id));
+                if (item) {
+                    document.getElementById("itvModalTitle").innerHTML = `<i class="fa-solid fa-shield-halved text-blue-500 mr-2"></i>Editar Inspección ITV`;
+                    document.getElementById("itvRowIndex").value = item.id;
+                    document.getElementById("itvFechaInspeccion").value = item.fecha_inspeccion ? formatDateISO(item.fecha_inspeccion) : "";
+                    document.getElementById("itvFechaVencimiento").value = formatDateISO(item.fecha_vencimiento);
+                    document.getElementById("itvResultado").value = item.resultado || "Favorable";
+                    document.getElementById("itvKms").value = item.kms || "";
+                    document.getElementById("itvCoste").value = item.coste || "";
+                    document.getElementById("itvEstacion").value = item.estacion || "";
+                    document.getElementById("itvNotas").value = item.notas || "";
+                }
+            } else {
+                const today = new Date();
+                const nextYear = new Date(today);
+                nextYear.setFullYear(nextYear.getFullYear() + 1);
+
+                document.getElementById("itvModalTitle").innerHTML = `<i class="fa-solid fa-shield-halved text-blue-500 mr-2"></i>Registrar Inspección ITV`;
+                document.getElementById("itvRowIndex").value = "";
+                document.getElementById("itvFechaInspeccion").value = formatDateISO(today);
+                document.getElementById("itvFechaVencimiento").value = formatDateISO(nextYear);
+                document.getElementById("itvResultado").value = "Favorable";
+                document.getElementById("itvKms").value = car.kms || "";
+                document.getElementById("itvCoste").value = "";
+                document.getElementById("itvEstacion").value = "";
+                document.getElementById("itvNotas").value = "";
+            }
+            modal.classList.remove("hidden");
+        }
+
+        function closeItvModal() {
+            document.getElementById("itvModal").classList.add("hidden");
+        }
+
+        async function handleSaveItv(e) {
+            e.preventDefault();
+            if (!checkAuthOrLogin()) return;
+            const car = getActiveVehicle();
+            if (!car || !supabaseClient) return;
+
+            const id = document.getElementById("itvRowIndex").value;
+            const itvData = {
+                user_id: getOwnerUserId(car),
+                vehiculo: car.dbName,
+                fecha_inspeccion: document.getElementById("itvFechaInspeccion").value || null,
+                fecha_vencimiento: document.getElementById("itvFechaVencimiento").value,
+                resultado: document.getElementById("itvResultado").value,
+                kms: parseInt(document.getElementById("itvKms").value) || null,
+                coste: parseFloat(document.getElementById("itvCoste").value) || 0,
+                estacion: document.getElementById("itvEstacion").value.trim() || null,
+                notas: document.getElementById("itvNotas").value.trim() || null
+            };
+
+            const { error } = id
+                ? await supabaseClient.from('itv').update(itvData).eq('id', id)
+                : await supabaseClient.from('itv').insert([itvData]);
+
+            if (error) {
+                alert("Error al guardar ITV: " + error.message);
+                return;
+            }
+
+            closeItvModal();
+            showToast("Inspección ITV guardada.");
+            await reloadData();
+        }
+
+        async function deleteItvRecord(id) {
+            if (!checkAuthOrLogin()) return;
+            if (!confirm("¿Eliminar este registro de ITV?") || !supabaseClient) return;
+            const { error } = await supabaseClient.from('itv').delete().eq('id', id);
+            if (error) {
+                alert("No se pudo eliminar: " + error.message);
+                return;
+            }
+            showToast("Registro ITV eliminado.");
+            await reloadData();
+        }
+
         async function exportToExcel() {
             const car = getActiveVehicle();
             if (!car) return showToast("Selecciona un vehículo primero.");
@@ -2887,8 +3242,9 @@
             const includeMaint = document.getElementById("chkExportMaint").checked;
             const includeFuel = document.getElementById("chkExportFuel").checked;
             const includeParts = document.getElementById("chkExportParts").checked;
+            const includeItv = document.getElementById("chkExportItv").checked;
 
-            if (!includeMaint && !includeFuel && !includeParts) {
+            if (!includeMaint && !includeFuel && !includeParts && !includeItv) {
                 return showToast("Selecciona al menos una categoría para exportar.");
             }
 
@@ -2945,6 +3301,20 @@
                 XLSX.utils.book_append_sheet(wb, wsParts, "Recambios");
             }
 
+            if (includeItv) {
+                const itvSheetData = (car.itvs || []).map(i => ({
+                    Fecha_Inspeccion: i.fecha_inspeccion ? formatDateDisplay(i.fecha_inspeccion) : "",
+                    Valida_Hasta: formatDateDisplay(i.fecha_vencimiento),
+                    Kilometros: Number(i.kms || 0),
+                    Resultado: i.resultado || "",
+                    Estacion: i.estacion || "",
+                    Coste_Euros: Number(i.coste || 0),
+                    Notas: i.notas || ""
+                }));
+                const wsItv = XLSX.utils.json_to_sheet(itvSheetData);
+                XLSX.utils.book_append_sheet(wb, wsItv, "ITV");
+            }
+
             const fileName = `Informe_${car.name.replace(/[^a-zA-Z0-9]/g, '_')}.xlsx`;
             XLSX.writeFile(wb, fileName);
             showToast("Archivo Excel generado.");
@@ -2982,8 +3352,9 @@
             const includeMaint = document.getElementById("chkExportMaint").checked;
             const includeFuel = document.getElementById("chkExportFuel").checked;
             const includeParts = document.getElementById("chkExportParts").checked;
+            const includeItv = document.getElementById("chkExportItv").checked;
 
-            if (!includeMaint && !includeFuel && !includeParts) {
+            if (!includeMaint && !includeFuel && !includeParts && !includeItv) {
                 return showToast("Selecciona al menos una categoría para exportar.");
             }
 
@@ -3099,6 +3470,45 @@
                     doc.text(String(r.detalle || r.tipo || '').substring(0, 35), margin + 50, y + 4.5);
                     doc.text(String(r.taller || '--').substring(0, 22), margin + 115, y + 4.5);
                     doc.text(`${Number(r.coste || 0).toFixed(2)} €`, pageWidth - margin - 3, y + 4.5, { align: 'right' });
+                    y += 6;
+                });
+                y += 8;
+            }
+
+            if (includeItv && car.itvs && car.itvs.length > 0) {
+                checkPageBreak(15);
+                doc.setFont("helvetica", "bold");
+                doc.setFontSize(11);
+                doc.setTextColor(37, 99, 235);
+                doc.text("HISTORIAL DE INSPECCIONES ITV", margin, y);
+                y += 6;
+
+                doc.setFillColor(15, 23, 42);
+                doc.rect(margin, y, contentWidth, 7, 'F');
+                doc.setTextColor(255, 255, 255);
+                doc.setFontSize(8);
+                doc.text("Inspección", margin + 3, y + 5);
+                doc.text("Válida Hasta", margin + 30, y + 5);
+                doc.text("Km", margin + 58, y + 5);
+                doc.text("Resultado", margin + 82, y + 5);
+                doc.text("Estación", margin + 115, y + 5);
+                doc.text("Coste", pageWidth - margin - 15, y + 5, { align: 'right' });
+                y += 7;
+
+                doc.setFont("helvetica", "normal");
+                car.itvs.forEach((item, idx) => {
+                    checkPageBreak(7);
+                    if (idx % 2 === 0) {
+                        doc.setFillColor(248, 250, 252);
+                        doc.rect(margin, y, contentWidth, 6, 'F');
+                    }
+                    doc.setTextColor(51, 65, 85);
+                    doc.text(item.fecha_inspeccion ? formatDateDisplay(item.fecha_inspeccion) : '--', margin + 3, y + 4.5);
+                    doc.text(formatDateDisplay(item.fecha_vencimiento), margin + 30, y + 4.5);
+                    doc.text(item.kms ? `${Number(item.kms).toLocaleString('es-ES')} km` : '--', margin + 58, y + 4.5);
+                    doc.text(String(item.resultado || 'Favorable').substring(0, 18), margin + 82, y + 4.5);
+                    doc.text(String(item.estacion || '--').substring(0, 20), margin + 115, y + 4.5);
+                    doc.text(Number(item.coste || 0) > 0 ? `${Number(item.coste).toFixed(2)} €` : '--', pageWidth - margin - 3, y + 4.5, { align: 'right' });
                     y += 6;
                 });
                 y += 8;
@@ -3252,23 +3662,6 @@
             if (error) {
                 alert("Error al guardar mantenimiento: " + error.message);
                 return;
-            }
-
-            const isItvSaved = String(recordData.detalle || '').toLowerCase().includes('itv') || String(recordData.tipo || '').toLowerCase().includes('itv');
-            if (isItvSaved && recordData.fecha) {
-                const manualItvAlert = (car.alerts || []).find(a => a.isManual && (String(a.type || '').toLowerCase() === 'itv' || String(a.title || '').toLowerCase().includes('itv')));
-                if (manualItvAlert && manualItvAlert.id) {
-                    const baseItv = parseDate(recordData.fecha);
-                    if (baseItv) {
-                        const nextItv = new Date(baseItv);
-                        nextItv.setFullYear(nextItv.getFullYear() + 1);
-                        const nextIso = formatDateISO(nextItv);
-                        await supabaseClient.from('alertas').update({
-                            fecha: nextIso,
-                            descripcion: `Inspección prevista para el ${formatDateDisplay(nextItv)}`
-                        }).eq('id', manualItvAlert.id);
-                    }
-                }
             }
 
             closeRecordModal();
@@ -3476,16 +3869,18 @@
             if (id && car) {
                 const alertObj = car.alerts.find(a => String(a.id) === String(id));
                 if (alertObj) {
+                    document.getElementById("alertModalTitle").innerHTML = `<i class="fa-solid fa-triangle-exclamation text-amber-500 mr-2"></i> Editar Alerta`;
                     document.getElementById("alertRowIndex").value = alertObj.id;
                     document.getElementById("alertTitulo").value = alertObj.title || "";
-                    document.getElementById("alertTipo").value = alertObj.type || "warning";
+                    document.getElementById("alertTipo").value = alertObj.type === 'info' ? 'info' : 'warning';
                     document.getElementById("alertFecha").value = alertObj.fecha ? formatDateISO(alertObj.fecha) : "";
                     document.getElementById("alertDescripcion").value = alertObj.desc || "";
                 }
             } else {
+                document.getElementById("alertModalTitle").innerHTML = `<i class="fa-solid fa-triangle-exclamation text-amber-500 mr-2"></i> Nueva Alerta`;
                 document.getElementById("alertRowIndex").value = "";
                 document.getElementById("alertTitulo").value = "";
-                document.getElementById("alertTipo").value = "itv";
+                document.getElementById("alertTipo").value = "warning";
                 document.getElementById("alertFecha").value = "";
                 document.getElementById("alertDescripcion").value = "";
             }
@@ -3506,8 +3901,8 @@
                 vehiculo: car.dbName,
                 titulo: document.getElementById("alertTitulo").value,
                 tipo: document.getElementById("alertTipo").value,
-                descripcion: document.getElementById("alertDescripcion").value,
-                fecha: document.getElementById("alertFecha").value || null
+                fecha: document.getElementById("alertFecha").value || null,
+                descripcion: document.getElementById("alertDescripcion").value
             };
 
             const { error } = id
@@ -3535,17 +3930,17 @@
 
         function openVehicleModal() {
             if (!checkAuthOrLogin()) return;
-            document.getElementById("vehicleModalTitleText").innerText = "Registrar Nuevo Vehículo";
             document.getElementById("vehEditId").value = "";
-            document.getElementById("btnDeleteVehicle").classList.add("hidden");
+            document.getElementById("vehicleModalTitleText").innerText = "Registrar Nuevo Vehículo";
             document.getElementById("vehName").value = "";
             document.getElementById("vehPlate").value = "";
-            document.getElementById("vehVin").value = "";
+            document.getElementById("vehFuel").value = "Diésel";
             document.getElementById("vehYear").value = new Date().getFullYear();
             document.getElementById("vehKms").value = "";
-            document.getElementById("vehFuel").value = "Diésel";
-            document.getElementById("vehIntervalKm").value = 15000;
-            document.getElementById("vehIntervalMonths").value = 12;
+            document.getElementById("vehVin").value = "";
+            document.getElementById("vehIntervalKm").value = "15000";
+            document.getElementById("vehIntervalMonths").value = "12";
+            document.getElementById("btnDeleteVehicle").classList.add("hidden");
             document.getElementById("vehicleModal").classList.remove("hidden");
         }
 
@@ -3554,17 +3949,17 @@
             const car = getActiveVehicle();
             if (!car) return;
 
-            document.getElementById("vehicleModalTitleText").innerText = "Editar Vehículo";
             document.getElementById("vehEditId").value = car.dbId;
-            document.getElementById("btnDeleteVehicle").classList.remove("hidden");
+            document.getElementById("vehicleModalTitleText").innerText = "Editar Ficha del Vehículo";
             document.getElementById("vehName").value = car.name || "";
             document.getElementById("vehPlate").value = car.plate || "";
-            document.getElementById("vehVin").value = car.vin || "";
-            document.getElementById("vehYear").value = car.year || new Date().getFullYear();
-            document.getElementById("vehKms").value = car.baseKms || car.kms || 0;
             document.getElementById("vehFuel").value = car.fuel || "Diésel";
+            document.getElementById("vehYear").value = car.year || "";
+            document.getElementById("vehKms").value = car.baseKms || car.kms || "";
+            document.getElementById("vehVin").value = car.vin || "";
             document.getElementById("vehIntervalKm").value = car.intervalKm || 15000;
             document.getElementById("vehIntervalMonths").value = car.intervalMonths || 12;
+            document.getElementById("btnDeleteVehicle").classList.remove("hidden");
             document.getElementById("vehicleModal").classList.remove("hidden");
         }
 
@@ -3577,71 +3972,41 @@
 
             const editId = document.getElementById("vehEditId").value;
             const nameVal = document.getElementById("vehName").value.trim();
-            const plateVal = document.getElementById("vehPlate").value.trim();
 
-            if (editId) {
-                const car = vehicles.find(v => String(v.dbId) === String(editId));
-                const oldNames = car ? Array.from(new Set([car.dbName, car.name].filter(Boolean))) : [];
-
-                const updateData = {
-                    name: nameVal,
-                    db_name: nameVal,
-                    plate: plateVal,
-                    vin: document.getElementById("vehVin").value.trim() || "",
-                    year: parseInt(document.getElementById("vehYear").value) || new Date().getFullYear(),
-                    kms: parseInt(document.getElementById("vehKms").value) || 0,
-                    fuel: document.getElementById("vehFuel").value,
-                    interval_km: parseInt(document.getElementById("vehIntervalKm").value) || 15000,
-                    interval_months: parseInt(document.getElementById("vehIntervalMonths").value) || 12
-                };
-
-                const { error } = await supabaseClient.from('vehiculos').update(updateData).eq('id', editId);
-                if (error) {
-                    alert("Error al actualizar vehículo: " + error.message);
-                    return;
-                }
-
-                if (oldNames.length > 0 && !oldNames.includes(nameVal)) {
-                    await Promise.all([
-                        supabaseClient.from('mantenimiento').update({ vehiculo: nameVal }).in('vehiculo', oldNames),
-                        supabaseClient.from('repostajes').update({ vehiculo: nameVal }).in('vehiculo', oldNames),
-                        supabaseClient.from('recambios').update({ vehiculo: nameVal }).in('vehiculo', oldNames),
-                        supabaseClient.from('alertas').update({ vehiculo: nameVal }).in('vehiculo', oldNames)
-                    ]);
-                }
-
-                closeVehicleModal();
-                showToast("Vehículo actualizado.");
-                await reloadData();
-                return;
-            }
-
-            let idAlias = nameVal.toLowerCase().replace(/[^a-z0-9]/g, '_');
-            if (vehicles.some(v => v.id === idAlias)) {
-                idAlias = `${idAlias}_${Date.now()}`;
-            }
-
-            const vehicleData = {
-                user_id: currentUser.id,
-                id_alias: idAlias,
+            const vehiclePayload = {
                 name: nameVal,
-                db_name: nameVal,
-                plate: plateVal,
-                vin: document.getElementById("vehVin").value.trim() || "",
-                year: parseInt(document.getElementById("vehYear").value) || new Date().getFullYear(),
-                kms: parseInt(document.getElementById("vehKms").value) || 0,
+                plate: document.getElementById("vehPlate").value.trim().toUpperCase(),
                 fuel: document.getElementById("vehFuel").value,
+                year: parseInt(document.getElementById("vehYear").value) || null,
+                kms: parseInt(document.getElementById("vehKms").value) || 0,
+                vin: document.getElementById("vehVin").value.trim().toUpperCase() || null,
                 interval_km: parseInt(document.getElementById("vehIntervalKm").value) || 15000,
                 interval_months: parseInt(document.getElementById("vehIntervalMonths").value) || 12
             };
 
-            const { error } = await supabaseClient.from('vehiculos').insert([vehicleData]);
-            if (error) {
-                alert("Error al registrar vehículo: " + error.message);
-                return;
+            if (editId) {
+                const { error } = await supabaseClient.from('vehiculos').update(vehiclePayload).eq('id', editId);
+                if (error) {
+                    alert("Error al actualizar el vehículo: " + error.message);
+                    return;
+                }
+                showToast("Ficha del vehículo actualizada.");
+            } else {
+                const idAlias = nameVal.toLowerCase().replace(/[^a-z0-9]/g, '_').substring(0, 15) + '_' + Math.floor(Math.random() * 100);
+                vehiclePayload.id_alias = idAlias;
+                vehiclePayload.db_name = nameVal;
+                vehiclePayload.user_id = currentUser.id;
+
+                const { error } = await supabaseClient.from('vehiculos').insert([vehiclePayload]);
+                if (error) {
+                    alert("Error al guardar vehículo: " + error.message);
+                    return;
+                }
+                activeVehicleId = idAlias;
+                localStorage.setItem("activeVehicleId", activeVehicleId);
+                showToast("Vehículo registrado.");
             }
-            activeVehicleId = idAlias;
-            localStorage.setItem("activeVehicleId", idAlias);
+
             closeVehicleModal();
             await reloadData();
         }
@@ -3650,51 +4015,21 @@
             if (!checkAuthOrLogin()) return;
             const car = getActiveVehicle();
             if (!car || !supabaseClient) return;
+            if (!confirm(`¿Seguro que deseas eliminar la ficha de ${car.name}?`)) return;
 
-            if (!confirm(`¿Eliminar el vehículo "${car.name}" y todos sus registros de mantenimiento, repostajes y recambios? Esta acción no se puede deshacer.`)) return;
-
-            const namesToMatch = Array.from(new Set([car.dbName, car.name].filter(Boolean)));
-            showToast("Eliminando vehículo...");
-
-            try {
-                await Promise.all([
-                    supabaseClient.from('mantenimiento').delete().in('vehiculo', namesToMatch),
-                    supabaseClient.from('repostajes').delete().in('vehiculo', namesToMatch),
-                    supabaseClient.from('recambios').delete().in('vehiculo', namesToMatch),
-                    supabaseClient.from('alertas').delete().in('vehiculo', namesToMatch)
-                ]);
-
-                const { error } = await supabaseClient.from('vehiculos').delete().eq('id', car.dbId);
-                if (error) {
-                    alert("No se pudo eliminar el vehículo: " + error.message);
-                    return;
-                }
-
-                localStorage.removeItem("activeVehicleId");
-                activeVehicleId = "";
-                closeVehicleModal();
-                showToast("Vehículo eliminado.");
-                await reloadData();
-            } catch (err) {
-                console.error("Error al eliminar vehículo:", err);
-                alert("Error al eliminar el vehículo.");
+            const { error } = await supabaseClient.from('vehiculos').delete().eq('id', car.dbId);
+            if (error) {
+                alert("Error al eliminar vehículo: " + error.message);
+                return;
             }
+            localStorage.removeItem("activeVehicleId");
+            closeVehicleModal();
+            showToast("Vehículo eliminado.");
+            await reloadData();
         }
 
         if ('serviceWorker' in navigator) {
-            let refreshing = false;
-            navigator.serviceWorker.addEventListener('controllerchange', () => {
-                if (!refreshing) {
-                    refreshing = true;
-                    window.location.reload();
-                }
-            });
-
-            window.addEventListener('load', () => {
-                navigator.serviceWorker.register('./sw.js').then(reg => {
-                    reg.update().catch(() => {});
-                }).catch(err => console.error(err));
-            });
+            navigator.serviceWorker.register('./sw.js').catch(() => {});
         }
     </script>
 </body>
